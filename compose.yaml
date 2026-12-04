@@ -65,7 +65,7 @@ services:
       retries: 5
       start_period: 15s
 
-  # One-time initialization container that creates the configured MinIO bucket.
+  # One-time initialization container that creates the MinIO buckets.
   minio-init:
     profiles: [infra]
     image: docker.io/pgsty/mc:RELEASE.2026-10-18T00-00-00Z
@@ -75,9 +75,12 @@ services:
       - -ec
       - |
         mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
-        mc mb --ignore-existing "local/$$MINIO_BUCKET"
+        mc mb --ignore-existing "local/$$MINIO_PROFILE_BUCKET"
+        mc mb --ignore-existing "local/$$MINIO_CATALOG_BUCKET"
+
     environment:
-      MINIO_BUCKET: ${MINIO_BUCKET:-profile-photos}
+      MINIO_PROFILE_BUCKET: ${MINIO_PROFILE_BUCKET:-profile-photos}
+      MINIO_CATALOG_BUCKET: ${MINIO_CATALOG_BUCKET:-movie-media}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dejaview}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
     depends_on:
@@ -101,7 +104,18 @@ services:
       MINIO_ENDPOINT: minio:9000
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-dejaview}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD is required}
-      MINIO_BUCKET: ${MINIO_BUCKET:-profile-photos}
+
+      # MinIO buckets
+      MINIO_PROFILE_BUCKET: ${MINIO_PROFILE_BUCKET:-profile-photos}
+      MINIO_CATALOG_BUCKET: ${MINIO_CATALOG_BUCKET:-movie-media}
+
+      # MinIO workers
+      MINIO_PROFILE_WORKERS: "${MINIO_PROFILE_WORKERS:-24}"
+      MINIO_CATALOG_WORKERS: "${MINIO_CATALOG_WORKERS:-24}"
+      PROFILE_PHOTO_DECODE_WORKERS: "${PROFILE_PHOTO_DECODE_WORKERS:-2}"
+
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-}
+
       ML_URL: ${ML_URL:-http://ml:8000}
 
       # ML concurrency and timeouts
